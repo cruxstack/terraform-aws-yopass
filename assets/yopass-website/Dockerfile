@@ -1,6 +1,6 @@
 # --------------------------------------------------------------------- base ---
 
-FROM node:20 AS base
+FROM node:22 AS base
 
 RUN mkdir -p /opt/app
 WORKDIR /opt/app
@@ -12,7 +12,7 @@ RUN if [ "$YOPASS_VERSION" != "latest" ] ; then git checkout $YOPASS_VERSION ; f
 
 ARG YOPASS_BACKEND_URL="https://my-domain.com"
 RUN cd website && \
-    yarn install && \
+    yarn install --network-timeout 600000 && \
     YOPASS_BACKEND_URL="$YOPASS_BACKEND_URL" yarn build
 
 # ------------------------------------------------------------------ package ---

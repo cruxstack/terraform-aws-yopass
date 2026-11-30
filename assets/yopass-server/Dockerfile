@@ -1,6 +1,6 @@
 # --------------------------------------------------------------------- base ---
 
-FROM golang:1.24 AS base
+FROM golang:1.27 AS base
 
 ARG YOPASS_VERSION=latest
 
@@ -16,7 +16,7 @@ RUN if [ "$YOPASS_VERSION" != "latest" ] ; then git checkout $YOPASS_VERSION ; f
 RUN go mod download
 RUN cd deploy/cdk && \
     go mod tidy && \
-    go build -o bootstrap
+    go build -tags lambda.norpc -o bootstrap
 
 # ------------------------------------------------------------------ package ---
 

@@ -13,8 +13,8 @@ variable "yopass_encrypted_secret_max_length" {
 
 variable "yopass_version" {
   type        = string
-  description = "Version of Yopass to deploy."
-  default     = "latest"
+  description = "Version (git tag) of Yopass to deploy. Use `latest` to build from the tip of the default branch."
+  default     = "16.3.0"
 }
 
 variable "server_waf_acl_name" {

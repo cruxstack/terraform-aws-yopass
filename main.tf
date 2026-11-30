@@ -234,8 +234,9 @@ resource "aws_lambda_function" "this" {
 
   environment {
     variables = {
-      TABLE_NAME = aws_dynamodb_table.this[0].name
-      MAX_LENGTH = var.yopass_encrypted_secret_max_length
+      TABLE_NAME           = aws_dynamodb_table.this[0].name
+      MAX_LENGTH           = var.yopass_encrypted_secret_max_length
+      CORS_ALLOWED_ORIGINS = "https://${var.website_domain_name}"
     }
   }
 
@@ -250,9 +251,10 @@ resource "aws_lambda_function" "this" {
 resource "aws_api_gateway_rest_api" "this" {
   count = module.yopass_label.enabled ? 1 : 0
 
-  name        = module.yopass_label.id
-  description = "YoPass Server API"
-  tags        = module.yopass_label.tags
+  name               = module.yopass_label.id
+  description        = "YoPass Server API"
+  binary_media_types = ["application/octet-stream"] # required for file uploads/downloads
+  tags               = module.yopass_label.tags
 }
 
 resource "aws_api_gateway_resource" "proxy" {
@@ -288,6 +290,20 @@ resource "aws_api_gateway_deployment" "this" {
   count = module.yopass_label.enabled ? 1 : 0
 
   rest_api_id = aws_api_gateway_rest_api.this[0].id
+
+  # api settings (e.g., binary media types) only take effect after a redeploy
+  triggers = {
+    redeployment = sha1(jsonencode([
+      aws_api_gateway_rest_api.this[0].binary_media_types,
+      aws_api_gateway_resource.proxy[0].id,
+      aws_api_gateway_method.proxy[0].id,
+      aws_api_gateway_integration.lambda[0].id,
+    ]))
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
 
   depends_on = [
     aws_api_gateway_integration.lambda
