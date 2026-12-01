@@ -61,7 +61,10 @@ module "yopass_website_assets" {
 }
 
 module "yopass_website" {
-  source = "github.com/cloudposse/terraform-aws-cloudfront-s3-cdn?ref=v0.98.1"
+  source = "github.com/cloudposse/terraform-aws-cloudfront-s3-cdn?ref=v2.1.1"
+
+  # passed via the acl so the module reads the bucket only after its settings are applied
+  origin_bucket = one(aws_s3_bucket_acl.website[*].bucket)
 
   aliases             = [var.website_domain_name]
   acm_certificate_arn = var.website_certificate_arn
@@ -125,9 +128,119 @@ module "yopass_website" {
   cloudfront_access_log_create_bucket = false
   cloudfront_access_logging_enabled   = false
   s3_access_logging_enabled           = false
-  versioning_enabled                  = false
 
   context = module.yopass_label.context
+}
+
+# the origin bucket is managed here instead of by the cloudfront-s3-cdn module,
+# which derives values from deprecated aws_s3_bucket attributes when it creates
+# the bucket itself (cloudposse/terraform-aws-cloudfront-s3-cdn#375). settings
+# match what that module created so existing buckets move without changes.
+
+module "yopass_website_bucket_label" {
+  source  = "cloudposse/label/null"
+  version = "0.25.0"
+
+  attributes = ["origin"]
+  context    = module.yopass_label.context
+}
+
+resource "aws_s3_bucket" "website" {
+  count = module.yopass_label.enabled ? 1 : 0
+
+  bucket = module.yopass_website_bucket_label.id
+  tags   = module.yopass_website_bucket_label.tags
+}
+
+resource "aws_s3_bucket_versioning" "website" {
+  count = module.yopass_label.enabled ? 1 : 0
+
+  bucket = aws_s3_bucket.website[0].bucket
+
+  versioning_configuration {
+    status = "Disabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "website" {
+  count = module.yopass_label.enabled ? 1 : 0
+
+  bucket = aws_s3_bucket.website[0].bucket
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_cors_configuration" "website" {
+  count = module.yopass_label.enabled ? 1 : 0
+
+  bucket = aws_s3_bucket.website[0].bucket
+
+  cors_rule {
+    allowed_headers = ["*"]
+    allowed_methods = ["GET"]
+    allowed_origins = [var.website_domain_name]
+    expose_headers  = ["ETag"]
+    max_age_seconds = 3600
+  }
+}
+
+resource "aws_s3_bucket_ownership_controls" "website" {
+  count = module.yopass_label.enabled ? 1 : 0
+
+  bucket = aws_s3_bucket.website[0].bucket
+
+  rule {
+    object_ownership = "ObjectWriter"
+  }
+
+  depends_on = [
+    aws_s3_bucket_versioning.website,
+    aws_s3_bucket_server_side_encryption_configuration.website,
+    aws_s3_bucket_cors_configuration.website,
+  ]
+}
+
+resource "aws_s3_bucket_acl" "website" {
+  count = module.yopass_label.enabled ? 1 : 0
+
+  bucket = aws_s3_bucket.website[0].bucket
+  acl    = "private"
+
+  depends_on = [aws_s3_bucket_ownership_controls.website]
+}
+
+moved {
+  from = module.yopass_website.aws_s3_bucket.origin[0]
+  to   = aws_s3_bucket.website[0]
+}
+
+moved {
+  from = module.yopass_website.aws_s3_bucket_versioning.origin[0]
+  to   = aws_s3_bucket_versioning.website[0]
+}
+
+moved {
+  from = module.yopass_website.aws_s3_bucket_server_side_encryption_configuration.origin[0]
+  to   = aws_s3_bucket_server_side_encryption_configuration.website[0]
+}
+
+moved {
+  from = module.yopass_website.aws_s3_bucket_cors_configuration.origin[0]
+  to   = aws_s3_bucket_cors_configuration.website[0]
+}
+
+moved {
+  from = module.yopass_website.aws_s3_bucket_ownership_controls.origin[0]
+  to   = aws_s3_bucket_ownership_controls.website[0]
+}
+
+moved {
+  from = module.yopass_website.aws_s3_bucket_acl.origin[0]
+  to   = aws_s3_bucket_acl.website[0]
 }
 
 module "yopass_website_uploader" {
