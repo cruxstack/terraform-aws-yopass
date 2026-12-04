@@ -367,7 +367,11 @@ resource "aws_api_gateway_rest_api" "this" {
   name               = module.yopass_label.id
   description        = "YoPass Server API"
   binary_media_types = ["application/octet-stream"] # required for file uploads/downloads
-  tags               = module.yopass_label.tags
+
+  security_policy      = var.server_security_policy
+  endpoint_access_mode = var.server_endpoint_access_mode
+
+  tags = module.yopass_label.tags
 }
 
 resource "aws_api_gateway_resource" "proxy" {
