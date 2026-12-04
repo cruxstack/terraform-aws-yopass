@@ -23,6 +23,23 @@ variable "server_waf_acl_name" {
   default     = ""
 }
 
+variable "server_security_policy" {
+  type        = string
+  description = "Security policy for the API Gateway's edge-optimized endpoint. Must be an enhanced `_EDGE` policy."
+  default     = "SecurityPolicy_TLS12_PFS_2025_EDGE"
+}
+
+variable "server_endpoint_access_mode" {
+  type        = string
+  description = "Endpoint access mode for the API Gateway: `BASIC` or `STRICT`."
+  default     = "BASIC"
+
+  validation {
+    condition     = contains(["BASIC", "STRICT"], var.server_endpoint_access_mode)
+    error_message = "server_endpoint_access_mode must be BASIC or STRICT."
+  }
+}
+
 variable "website_domain_name" {
   type        = string
   description = "Domain name for Yopass website."
