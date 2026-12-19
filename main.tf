@@ -2,12 +2,12 @@ locals {
   name            = coalesce(module.this.name, var.name, "yopass-${random_string.yopass_random_suffix.result}")
   aws_account_id  = try(coalesce(var.aws_account_id, data.aws_caller_identity.current[0].account_id), "") # tflint-ignore: terraform_unused_declarations
   aws_region_name = try(coalesce(var.aws_region_name, data.aws_region.current[0].region), "")
-  aws_partition   = one(data.aws_partition.current.*.partition)
+  aws_partition   = one(data.aws_partition.current[*].partition)
 
   yopass_server_apigw_url = module.yopass_label.enabled ? aws_api_gateway_stage.this[0].invoke_url : ""
 
   iam_role_policies = {
-    access = one(data.aws_iam_policy_document.this.*.json)
+    access = one(data.aws_iam_policy_document.this[*].json)
   }
 }
 
