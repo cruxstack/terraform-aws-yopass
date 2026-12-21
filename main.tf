@@ -5,6 +5,12 @@ locals {
   aws_partition   = one(data.aws_partition.current[*].partition)
 
   yopass_server_apigw_url = module.yopass_label.enabled ? aws_api_gateway_stage.this[0].invoke_url : ""
+  # major.minor; null for `latest` or a branch, which skips the match check
+  yopass_line        = try(regex("^v?([0-9]+\\.[0-9]+)\\.", var.yopass_version)[0], null)
+  yopass_server_line = try(regex("^([0-9]+\\.[0-9]+)\\.", var.yopass_server_version)[0], null)
+  yopass_server_release_path = (
+    var.yopass_server_version == "latest" ? "latest/download" : "download/v${var.yopass_server_version}"
+  )
 
   iam_role_policies = {
     access = one(data.aws_iam_policy_document.this[*].json)
@@ -319,7 +325,8 @@ module "yopass_server_code" {
   force_rebuild_id       = 1
 
   docker_build_args = {
-    "YOPASS_VERSION" = var.yopass_version
+    YOPASS_SERVER_RELEASE_PATH = local.yopass_server_release_path
+    YOPASS_SERVER_ARCH         = var.yopass_server_architecture
   }
 
   context = module.yopass_label.context
@@ -341,20 +348,28 @@ resource "aws_lambda_function" "this" {
   filename      = module.yopass_server_code.artifact_package_path
   handler       = "bootstrap"
   runtime       = "provided.al2023"
+  architectures = [var.yopass_server_architecture]
   timeout       = 15
   role          = aws_iam_role.this[0].arn
   layers        = []
 
   environment {
     variables = {
-      TABLE_NAME           = aws_dynamodb_table.this[0].name
-      MAX_LENGTH           = var.yopass_encrypted_secret_max_length
-      MAX_FILE_SIZE        = "${var.yopass_max_file_size_kb}KB"
-      CORS_ALLOWED_ORIGINS = "https://${var.website_domain_name}"
+      TABLE_NAME        = aws_dynamodb_table.this[0].name
+      MAX_LENGTH        = var.yopass_encrypted_secret_max_length
+      MAX_FILE_SIZE     = "${var.yopass_max_file_size_kb}KB"
+      CORS_ALLOW_ORIGIN = "https://${var.website_domain_name}"
     }
   }
 
   tags = module.yopass_label.tags
+
+  lifecycle {
+    precondition {
+      condition     = local.yopass_line == null || local.yopass_server_line == null || local.yopass_line == local.yopass_server_line
+      error_message = "yopass_version and yopass_server_version must share a major and minor version, so the website and server match."
+    }
+  }
 
   depends_on = [
     module.yopass_server_code,
@@ -528,11 +543,8 @@ data "aws_iam_policy_document" "this" {
   statement {
     effect = "Allow"
     actions = [
-      "dynamodb:Scan",
-      "dynamodb:Query",
       "dynamodb:GetItem",
       "dynamodb:PutItem",
-      "dynamodb:UpdateItem",
       "dynamodb:DeleteItem",
     ]
     resources = [
