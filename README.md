@@ -41,6 +41,7 @@ This module also accepts the [`cloudposse/label/null`](https://registry.terrafor
 | `website_waf_acl_name` | Name of the WAF ACL to associate with the CloudFront distribution. | `string` | `""` | no |
 | `yopass_version` | Version (git tag) of Yopass to deploy. Use `latest` to build from the tip of the default branch. | `string` | `"16.3.0"` | no |
 | `yopass_encrypted_secret_max_length` | Maximum length of encrypted secrets. | `number` | `10000` | no |
+| `yopass_max_file_size_kb` | Maximum file upload size in KiB, up to 290 (DynamoDB item limit). | `number` | `128` | no |
 | `server_endpoint_access_mode` | Endpoint access mode for the API Gateway: `BASIC` or `STRICT`. | `string` | `"BASIC"` | no |
 | `server_security_policy` | Security policy for the API Gateway's edge-optimized endpoint. Must be an enhanced `_EDGE` policy. | `string` | `"SecurityPolicy_TLS12_PFS_2025_EDGE"` | no |
 | `server_waf_acl_name` | Name of the WAF ACL to associate with the API Gateway. | `string` | `""` | no |

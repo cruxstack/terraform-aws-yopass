@@ -349,6 +349,7 @@ resource "aws_lambda_function" "this" {
     variables = {
       TABLE_NAME           = aws_dynamodb_table.this[0].name
       MAX_LENGTH           = var.yopass_encrypted_secret_max_length
+      MAX_FILE_SIZE        = "${var.yopass_max_file_size_kb}KB"
       CORS_ALLOWED_ORIGINS = "https://${var.website_domain_name}"
     }
   }
