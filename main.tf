@@ -43,7 +43,7 @@ resource "random_string" "yopass_random_suffix" {
 # ------------------------------------------------------------------ website ---
 
 module "yopass_website_assets" {
-  source = "github.com/cruxstack/terraform-docker-artifact-packager?ref=v1.3.7"
+  source = "github.com/cruxstack/terraform-docker-artifact-packager?ref=v1.4.2"
 
   attributes             = ["website"]
   artifact_src_path      = "/tmp/package.zip"
@@ -244,7 +244,7 @@ moved {
 }
 
 module "yopass_website_uploader" {
-  source = "github.com/cruxstack/terraform-aws-s3-zip-uploader?ref=v1.7.0"
+  source = "github.com/cruxstack/terraform-aws-s3-zip-uploader?ref=v1.7.2"
 
   artifact_dst_bucket_arn = module.yopass_website.s3_bucket_arn
   artifact_src_local_path = module.yopass_website_assets.artifact_package_path
@@ -286,7 +286,7 @@ data "aws_cloudfront_response_headers_policy" "cors_preflight_hsts" {
 # ------------------------------------------------------------- website-auth ---
 
 module "cloudfront_middleware_at_edge" {
-  source = "github.com/cruxstack/terraform-aws-cloudfront-middleware-at-edge?ref=v0.5.0"
+  source = "github.com/cruxstack/terraform-aws-cloudfront-middleware-at-edge?ref=v0.5.1"
 
   enabled    = var.auth_enabled
   attributes = ["mw"]
@@ -309,7 +309,7 @@ module "cloudfront_middleware_at_edge" {
 # ------------------------------------------------------------------- server ---
 
 module "yopass_server_code" {
-  source = "github.com/cruxstack/terraform-docker-artifact-packager?ref=v1.3.7"
+  source = "github.com/cruxstack/terraform-docker-artifact-packager?ref=v1.4.2"
 
   attributes             = ["server"]
   artifact_src_path      = "/tmp/package.zip"
