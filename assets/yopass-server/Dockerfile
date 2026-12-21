@@ -1,29 +1,14 @@
-# --------------------------------------------------------------------- base ---
+# The yopass server for Lambda with DynamoDB, from cruxstack/yopass-serverless releases.
 
-FROM golang:1.27 AS base
+FROM alpine:3 AS package
 
-ARG YOPASS_VERSION=latest
+# `download/v<version>` or `latest/download`
+ARG YOPASS_SERVER_RELEASE_PATH
+ARG YOPASS_SERVER_ARCH=arm64
 
-ENV GOOS=linux
-ENV GOARCH=amd64
-ENV CGO_ENABLED=0
+ADD https://github.com/cruxstack/yopass-serverless/releases/${YOPASS_SERVER_RELEASE_PATH}/checksums.txt /tmp/checksums.txt
+ADD https://github.com/cruxstack/yopass-serverless/releases/${YOPASS_SERVER_RELEASE_PATH}/yopass-serverless_lambda_${YOPASS_SERVER_ARCH}.zip /tmp/package.zip
 
-RUN mkdir -p /opt/app
-WORKDIR /opt/app
-
-RUN git clone https://github.com/jhaals/yopass.git .
-RUN if [ "$YOPASS_VERSION" != "latest" ] ; then git checkout $YOPASS_VERSION ; fi
-RUN go mod download
-RUN cd deploy/cdk && \
-    go mod tidy && \
-    go build -tags lambda.norpc -o bootstrap
-
-# ------------------------------------------------------------------ package ---
-
-FROM alpine:latest AS package
-
-COPY --from=base /opt/app/deploy/cdk/bootstrap /opt/app/dist/bootstrap
-
-RUN apk add zip \
-    && cd /opt/app/dist \
-    && zip -r /tmp/package.zip .
+RUN cd /tmp \
+    && grep " yopass-serverless_lambda_${YOPASS_SERVER_ARCH}.zip$" checksums.txt \
+    | sed "s/ .*/  package.zip/" | sha256sum -c -

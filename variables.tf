@@ -24,8 +24,30 @@ variable "yopass_max_file_size_kb" {
 
 variable "yopass_version" {
   type        = string
-  description = "Version (git tag) of Yopass to deploy. Use `latest` to build from the tip of the default branch."
-  default     = "16.3.0"
+  description = "Yopass release (git tag) the website is built from. Use `latest` to build from the tip of the default branch."
+  default     = "17.1.0"
+}
+
+variable "yopass_server_version" {
+  type        = string
+  description = "[yopass-serverless](https://github.com/cruxstack/yopass-serverless) release for the server, without the `v`, or `latest`. Its major and minor version are the Yopass version it runs."
+  default     = "17.1.0"
+
+  validation {
+    condition     = var.yopass_server_version == "latest" || can(regex("^[0-9]+\\.[0-9]+\\.[0-9]+$", var.yopass_server_version))
+    error_message = "Must be a version such as 17.1.0, or latest."
+  }
+}
+
+variable "yopass_server_architecture" {
+  type        = string
+  description = "Lambda architecture for the server: `arm64` or `x86_64`."
+  default     = "arm64"
+
+  validation {
+    condition     = contains(["arm64", "x86_64"], var.yopass_server_architecture)
+    error_message = "Must be arm64 or x86_64."
+  }
 }
 
 variable "server_waf_acl_name" {

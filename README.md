@@ -2,7 +2,8 @@
 
 Terraform module to deploy [Yopass](https://github.com/jhaals/yopass), a
 service for sharing secrets with one-time links, on AWS Lambda, API Gateway,
-DynamoDB and CloudFront.
+DynamoDB and CloudFront. The server is Yopass's own, built for Lambda with a
+DynamoDB backend by [yopass-serverless](https://github.com/cruxstack/yopass-serverless).
 
 ## Features
 
@@ -11,7 +12,7 @@ DynamoDB and CloudFront.
 - Website served through CloudFront on your own domain and certificate
 - Optional sign-in with an Amazon Cognito user pool, enforced at the edge
 - Optional AWS WAF web ACLs for the website and the API
-- Pin any Yopass release, or build from the tip of its default branch
+- Pin any Yopass release, or follow the latest
 
 ## Usage
 
@@ -24,8 +25,8 @@ module "yopass" {
 }
 ```
 
-The machine running Terraform needs Docker, which builds the Yopass server and
-website. The certificate must be in `us-east-1` for CloudFront.
+The machine running Terraform needs Docker, which builds the website and fetches
+the server release. The certificate must be in `us-east-1` for CloudFront.
 
 To require sign-in, set `auth_enabled` and the Cognito inputs; see the
 [`complete-with-auth`](examples/complete-with-auth) example.
@@ -39,7 +40,9 @@ This module also accepts the [`cloudposse/label/null`](https://registry.terrafor
 | `website_domain_name` | Domain name for Yopass website. | `string` | n/a | yes |
 | `website_certificate_arn` | ARN of the ACM certificate for the domain name. | `string` | n/a | yes |
 | `website_waf_acl_name` | Name of the WAF ACL to associate with the CloudFront distribution. | `string` | `""` | no |
-| `yopass_version` | Version (git tag) of Yopass to deploy. Use `latest` to build from the tip of the default branch. | `string` | `"16.3.0"` | no |
+| `yopass_version` | Yopass release (git tag) the website is built from. Use `latest` to build from the tip of the default branch. | `string` | `"17.1.0"` | no |
+| `yopass_server_version` | [yopass-serverless](https://github.com/cruxstack/yopass-serverless) release for the server, without the `v`, or `latest`. Its major and minor version are the Yopass version it runs. | `string` | `"17.1.0"` | no |
+| `yopass_server_architecture` | Lambda architecture for the server: `arm64` or `x86_64`. | `string` | `"arm64"` | no |
 | `yopass_encrypted_secret_max_length` | Maximum length of encrypted secrets. | `number` | `10000` | no |
 | `yopass_max_file_size_kb` | Maximum file upload size in KiB, up to 290 (DynamoDB item limit). | `number` | `128` | no |
 | `server_endpoint_access_mode` | Endpoint access mode for the API Gateway: `BASIC` or `STRICT`. | `string` | `"BASIC"` | no |
