@@ -11,6 +11,17 @@ variable "yopass_encrypted_secret_max_length" {
   }
 }
 
+variable "yopass_max_file_size_kb" {
+  type        = number
+  description = "Maximum file upload size in KiB. Files are stored base64-encoded in DynamoDB, whose 400 KB item limit caps this at 290."
+  default     = 128
+
+  validation {
+    condition     = floor(var.yopass_max_file_size_kb) == var.yopass_max_file_size_kb && var.yopass_max_file_size_kb >= 1 && var.yopass_max_file_size_kb <= 290
+    error_message = "Must be a whole number from 1 to 290."
+  }
+}
+
 variable "yopass_version" {
   type        = string
   description = "Version (git tag) of Yopass to deploy. Use `latest` to build from the tip of the default branch."
