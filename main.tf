@@ -12,6 +12,25 @@ locals {
     var.yopass_server_version == "latest" ? "latest/download" : "download/v${var.yopass_server_version}"
   )
 
+  yopass_website_build_args = {
+    YOPASS_VERSION      = var.yopass_version
+    YOPASS_FRONTEND_URL = "https://${var.website_domain_name}"
+    YOPASS_BACKEND_URL  = trim(local.yopass_server_apigw_url, "/")
+  }
+  yopass_website_artifact_path = "${path.module}/dist/website-${substr(sha256(jsonencode([
+    local.yopass_website_build_args,
+    one(data.buildkit_context.website[*].digest),
+  ])), 0, 12)}.zip"
+
+  yopass_server_build_args = {
+    YOPASS_SERVER_RELEASE_PATH = local.yopass_server_release_path
+    YOPASS_SERVER_ARCH         = var.yopass_server_architecture
+  }
+  yopass_server_artifact_path = "${path.module}/dist/server-${substr(sha256(jsonencode([
+    local.yopass_server_build_args,
+    one(data.buildkit_context.server[*].digest),
+  ])), 0, 12)}.zip"
+
   iam_role_policies = {
     access = one(data.aws_iam_policy_document.this[*].json)
   }
@@ -48,22 +67,35 @@ resource "random_string" "yopass_random_suffix" {
 
 # ------------------------------------------------------------------ website ---
 
-module "yopass_website_assets" {
-  source = "github.com/cruxstack/terraform-docker-artifact-packager?ref=v1.3.7"
+removed {
+  from = module.yopass_website_assets
 
-  attributes             = ["website"]
-  artifact_src_path      = "/tmp/package.zip"
-  artifact_dst_directory = "${path.module}/dist"
-  docker_build_context   = abspath("${path.module}/assets/yopass-website")
-  docker_build_target    = "package"
-
-  docker_build_args = {
-    YOPASS_VERSION      = var.yopass_version
-    YOPASS_FRONTEND_URL = "https://${var.website_domain_name}"
-    YOPASS_BACKEND_URL  = trim(local.yopass_server_apigw_url, "/")
+  lifecycle {
+    destroy = false
   }
+}
 
-  context = module.yopass_label.context
+data "buildkit_context" "website" {
+  count = module.yopass_label.enabled ? 1 : 0
+
+  path = abspath("${path.module}/assets/yopass-website")
+}
+
+resource "buildkit_artifact" "website" {
+  count = module.yopass_label.enabled ? 1 : 0
+
+  build_context     = abspath("${path.module}/assets/yopass-website")
+  dockerfile        = "Dockerfile"
+  target            = "package"
+  artifact_src_path = "/tmp/package.zip"
+  artifact_src_type = "zip"
+  artifact_dst_path = local.yopass_website_artifact_path
+
+  build_args = local.yopass_website_build_args
+
+  triggers = {
+    context = data.buildkit_context.website[0].digest
+  }
 }
 
 module "yopass_website" {
@@ -253,12 +285,12 @@ module "yopass_website_uploader" {
   source = "github.com/cruxstack/terraform-aws-s3-zip-uploader?ref=v1.7.0"
 
   artifact_dst_bucket_arn = module.yopass_website.s3_bucket_arn
-  artifact_src_local_path = module.yopass_website_assets.artifact_package_path
+  artifact_src_local_path = local.yopass_website_artifact_path
 
   context = module.yopass_label.context
 
   depends_on = [
-    module.yopass_website_assets,
+    buildkit_artifact.website,
   ]
 }
 
@@ -292,7 +324,7 @@ data "aws_cloudfront_response_headers_policy" "cors_preflight_hsts" {
 # ------------------------------------------------------------- website-auth ---
 
 module "cloudfront_middleware_at_edge" {
-  source = "github.com/cruxstack/terraform-aws-cloudfront-middleware-at-edge?ref=v0.5.0"
+  source = "github.com/cruxstack/terraform-aws-cloudfront-middleware-at-edge?ref=v2.0.0"
 
   enabled    = var.auth_enabled
   attributes = ["mw"]
@@ -314,22 +346,35 @@ module "cloudfront_middleware_at_edge" {
 
 # ------------------------------------------------------------------- server ---
 
-module "yopass_server_code" {
-  source = "github.com/cruxstack/terraform-docker-artifact-packager?ref=v1.3.7"
+removed {
+  from = module.yopass_server_code
 
-  attributes             = ["server"]
-  artifact_src_path      = "/tmp/package.zip"
-  artifact_dst_directory = "${path.module}/dist"
-  docker_build_context   = abspath("${path.module}/assets/yopass-server")
-  docker_build_target    = "package"
-  force_rebuild_id       = 1
-
-  docker_build_args = {
-    YOPASS_SERVER_RELEASE_PATH = local.yopass_server_release_path
-    YOPASS_SERVER_ARCH         = var.yopass_server_architecture
+  lifecycle {
+    destroy = false
   }
+}
 
-  context = module.yopass_label.context
+data "buildkit_context" "server" {
+  count = module.yopass_label.enabled ? 1 : 0
+
+  path = abspath("${path.module}/assets/yopass-server")
+}
+
+resource "buildkit_artifact" "server" {
+  count = module.yopass_label.enabled ? 1 : 0
+
+  build_context     = abspath("${path.module}/assets/yopass-server")
+  dockerfile        = "Dockerfile"
+  target            = "package"
+  artifact_src_path = "/tmp/package.zip"
+  artifact_src_type = "zip"
+  artifact_dst_path = local.yopass_server_artifact_path
+
+  build_args = local.yopass_server_build_args
+
+  triggers = {
+    context = data.buildkit_context.server[0].digest
+  }
 }
 
 resource "aws_cloudwatch_log_group" "this" {
@@ -345,7 +390,7 @@ resource "aws_lambda_function" "this" {
   count = module.yopass_label.enabled ? 1 : 0
 
   function_name = module.yopass_label.id
-  filename      = module.yopass_server_code.artifact_package_path
+  filename      = local.yopass_server_artifact_path
   handler       = "bootstrap"
   runtime       = "provided.al2023"
   architectures = [var.yopass_server_architecture]
@@ -372,7 +417,7 @@ resource "aws_lambda_function" "this" {
   }
 
   depends_on = [
-    module.yopass_server_code,
+    buildkit_artifact.server,
     aws_cloudwatch_log_group.this,
   ]
 }
