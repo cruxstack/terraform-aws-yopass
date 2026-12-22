@@ -1,14 +1,14 @@
 terraform {
-  required_version = ">= 0.13.0"
+  required_version = ">= 1.7"
 
   required_providers {
     aws = {
       source  = "hashicorp/aws"
       version = ">= 6.53.0"
     }
-    docker = {
-      source  = "kreuzwerker/docker"
-      version = ">= 3.0.0"
+    buildkit = {
+      source  = "cruxstack/buildkit"
+      version = ">= 0.0.2"
     }
     random = {
       source  = "hashicorp/random"

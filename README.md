@@ -18,15 +18,16 @@ DynamoDB backend by [yopass-serverless](https://github.com/cruxstack/yopass-serv
 
 ```hcl
 module "yopass" {
-  source = "github.com/cruxstack/terraform-aws-yopass?ref=v1.x.x"
+  source = "github.com/cruxstack/terraform-aws-yopass?ref=v3.x.x"
 
   website_domain_name     = "yopass.example.com"
   website_certificate_arn = "arn:aws:acm:us-east-1:123456789012:certificate/12345678-1234-1234-1234-123456789012"
 }
 ```
 
-The machine running Terraform needs Docker, which builds the website and fetches
-the server release. The certificate must be in `us-east-1` for CloudFront.
+The machine running Terraform needs a BuildKit endpoint, such as Docker Desktop,
+OrbStack or `BUILDKIT_HOST`, which builds the website and fetches the server
+release. The certificate must be in `us-east-1` for CloudFront.
 
 To require sign-in, set `auth_enabled` and the Cognito inputs; see the
 [`complete-with-auth`](examples/complete-with-auth) example.
