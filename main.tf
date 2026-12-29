@@ -31,9 +31,9 @@ locals {
     one(data.buildkit_context.server[*].digest),
   ])), 0, 12)}.zip"
 
-  iam_role_policies = {
-    access = one(data.aws_iam_policy_document.this[*].json)
-  }
+  iam_role_policies = module.yopass_label.enabled ? {
+    access = data.aws_iam_policy_document.this[0].json
+  } : {}
 }
 
 data "aws_caller_identity" "current" {
@@ -101,8 +101,8 @@ resource "buildkit_artifact" "website" {
 module "yopass_website" {
   source = "github.com/cloudposse/terraform-aws-cloudfront-s3-cdn?ref=v2.1.1"
 
-  # passed via the acl so the module reads the bucket only after its settings are applied
-  origin_bucket = one(aws_s3_bucket_acl.website[*].bucket)
+  # the acl's id is unknown until its bucket exists, which delays the module's bucket lookup on a first apply
+  origin_bucket = module.yopass_label.enabled ? trimsuffix(aws_s3_bucket_acl.website[0].id, ",${aws_s3_bucket_acl.website[0].acl}") : null
 
   aliases             = [var.website_domain_name]
   acm_certificate_arn = var.website_certificate_arn
@@ -575,7 +575,7 @@ resource "aws_iam_role_policy_attachment" "ssm_managed_instance_core" {
 }
 
 resource "aws_iam_role_policy" "this" {
-  for_each = { for k, v in local.iam_role_policies : k => v if v != null }
+  for_each = local.iam_role_policies
 
   name   = each.key
   role   = resource.aws_iam_role.this[0].name
