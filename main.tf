@@ -282,7 +282,7 @@ moved {
 }
 
 module "yopass_website_uploader" {
-  source = "github.com/cruxstack/terraform-aws-s3-zip-uploader?ref=v1.7.0"
+  source = "github.com/cruxstack/terraform-aws-s3-zip-uploader?ref=v1.7.6"
 
   artifact_dst_bucket_arn = module.yopass_website.s3_bucket_arn
   artifact_src_local_path = local.yopass_website_artifact_path
@@ -324,7 +324,7 @@ data "aws_cloudfront_response_headers_policy" "cors_preflight_hsts" {
 # ------------------------------------------------------------- website-auth ---
 
 module "cloudfront_middleware_at_edge" {
-  source = "github.com/cruxstack/terraform-aws-cloudfront-middleware-at-edge?ref=v2.0.0"
+  source = "github.com/cruxstack/terraform-aws-cloudfront-middleware-at-edge?ref=v2.0.1"
 
   enabled    = var.auth_enabled
   attributes = ["mw"]
